@@ -1,0 +1,21 @@
+# Local data and fitted objects
+/data/*
+!/data/README.md
+*.xls
+*.xlsx
+*.rds
+*.RData
+*.Rdata
+*.csv
+/results/
+/lavExport/
+
+# RStudio and local settings
+.Rhistory
+.Ruserdata
+.Rproj.user/
+.Renviron
+.Rprofile
+*.Rproj
+.DS_Store
+Thumbs.db
