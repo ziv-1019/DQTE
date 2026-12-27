@@ -1,0 +1,17 @@
+# 原始数据与含逐月原始变量的文件
+data/*.xlsx
+results/**/01_panel.csv
+results/**/02_calendar_pairs.csv
+results/**/06_probabilities.csv
+results/**/08_monthly_weights.csv
+results/**/10_example_h9.csv
+results/**/12_draw1_*.csv
+# 可重新生成的中间文件
+results/**/*.rds
+results/**/04_log_*.csv
+results/practice/
+# R 与系统文件
+.Rproj.user/
+.Rhistory
+.RData
+.DS_Store
