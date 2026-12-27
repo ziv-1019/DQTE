@@ -15,7 +15,7 @@ install.packages(c("readxl", "randomForest"))
 source("run_all.R", encoding = "UTF-8")
 ```
 
-完整运行需要重复拟合森林，耗时取决于机器。练习时可把 `R/functions.R` 中的 `B` 改为 5，再单独运行 `R/01_main.R`，结果写入 `results/practice`。
+完整运行需要重复拟合森林，耗时取决于机器。尝试时可把 `R/functions.R` 中的 `B` 改为 5，再单独运行 `R/01_main.R`，结果写入 `results/practice`。
 
 ## 目录
 
