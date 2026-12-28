@@ -1,21 +1,24 @@
-# 数据
+# Monthly policy and credit data
 
-运行前请把 `policy_score.xlsx` 放在本目录，使用工作表 `Sheet1`，每行一个月，范围为 2008-01 至 2024-12。
+Save `policy_score.xlsx` in `data/`. Use the worksheet `Sheet1` with exactly 16 columns and 204 complete monthly rows, January 2008 through December 2024. Record each date as the first day of the month.
 
-| 变量 | 含义 |
-|---|---|
-| `time` | 月份 |
-| `D_t` | 政策方向：1 紧缩，0 不变，−1 宽松 |
-| `D_2` | 五档政策强度，−2 至 2，按政策工具的调用数量做计算 |
-| `real_bank_growth` | 实际信贷增速，等于 `nominal - cpi` |
-| `nominal` | 名义信贷增速 |
-| `cpi` | CPI 增速 |
-| `ind_growth` | 工业增长指标 |
-| `ind_bank_growth` | `ind_growth * real_bank_growth / 100` |
-| `house_sale_growth` | 房屋销售增速 |
-| `csi_300` | 沪深 300 相关指标 |
-| `tm_bond_cn`、`ty_bond_cn` | 中国两个期限的国债收益率 |
-| `ty_3m_cn` | 等于 `ty_bond_cn - tm_bond_cn` |
-| `foreign_reserve` | 外汇储备指标 |
-| `ty_bond_us` | 美国国债收益率 |
-| `monetary_policy` | 货币政策指标 |
+| Column | Definition |
+| --- | --- |
+| `time` | Month |
+| `D_t` | Policy direction, −1 for easing, 0 for zero net change, 1 for tightening |
+| `D_2` | Net policy intensity from −2 to 2, with sign equal to `D_t` |
+| `real_bank_growth` | Real bank credit growth, calculated as `nominal - cpi` |
+| `nominal` | Nominal bank credit growth |
+| `cpi` | Consumer price inflation |
+| `ind_growth` | Industrial growth |
+| `ind_bank_growth` | Interaction term, `ind_growth * real_bank_growth / 100` |
+| `house_sale_growth` | Growth in housing sales |
+| `csi_300` | CSI 300 market indicator |
+| `tm_bond_cn` | Chinese three-month government bond yield |
+| `ty_bond_cn` | Chinese ten-year government bond yield |
+| `ty_3m_cn` | Term spread, `ty_bond_cn - tm_bond_cn` |
+| `foreign_reserve` | Foreign exchange reserve indicator |
+| `ty_bond_us` | US ten-year Treasury yield |
+| `monetary_policy` | Monetary policy indicator |
+
+[Data preparation](../R/functions.R) checks the calendar, policy codes and calculated columns before constructing lags. For a policy month in March, the one-month lag uses February and the lagged change uses February minus January.
