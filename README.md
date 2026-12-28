@@ -1,32 +1,37 @@
-# 宏观审慎政策与实际信贷增速的分布效应
+# Dynamic quantile treatment effects on credit growth
 
-本科毕业论文代码。研究中国宏观审慎政策收紧或放松后第 3 至 24 个月实际信贷增速分布的变化，比较对象是政策**净变化**为零的月份。
+How does the distribution of real bank credit growth change after China tightens or eases macroprudential policy? This R project compares each policy direction with months of zero net policy change at eight horizons from 3 to 24 months.
 
-## 方法
+## Read an estimate
 
-样本为 2008 年 3 月至 2024 年 12 月的 202 个月。第一阶段用分时间段交叉拟合的随机森林估计政策倾向得分，末 24 个月单独预测。第二阶段用逆概率加权估计动态分位数差，区间来自移动分块 Bootstrap，块长取 2、6、12，各重复 500 次。
+In the [baseline estimates](results/main/03_points.csv), the 90th percentile of real credit growth nine months after tightening is 0.61 percentage points above the corresponding percentile for zero net change. The [pointwise 95% interval](results/main/05_intervals.csv) with two-month blocks runs from −0.03 to 1.92 percentage points.
 
-## 运行
+Explore the full profile in base R using the included results.
 
-先按 [data/README.md](data/README.md) 放置数据，再用 RStudio 打开 `dqte.Rproj`，在控制台运行：
+```r
+est <- read.csv("results/main/03_points.csv")
+q90 <- subset(est, model == "baseline" & policy == 1 & tau == "0.9")
+plot(q90$h, q90$theta, type = "b", xlab = "Months after tightening",
+     ylab = "90th percentile difference (percentage points)")
+abline(h = 0, lty = 2)
+```
+
+## Estimation
+
+1. **Align months.** Match each policy month to credit growth in the target month. Two policy lags leave 202 months from March 2008 through December 2024.
+2. **Estimate policy probabilities.** Cross-fit random forests over three contiguous time blocks with a two-month buffer. Fit on the first 178 months to score the final 24.
+3. **Compare quantiles.** Weight each observation by the inverse probability of its observed policy. Within each group, take the first growth rate where cumulative weight reaches the target quantile. Subtract the corresponding quantile for zero net change.
+4. **Estimate uncertainty.** Refit the forests in 500 moving-block bootstrap samples per block length (2, 6 and 12 months). The [interval table](results/main/05_intervals.csv) records valid draws, group sizes and reporting status.
+
+[Weight diagnostics](results/main/09_overlap.csv) · [Independent quantile check](R/02_check_points.R) · [Robustness checks](R/robustness/)
+
+## Run the estimator
+
+Prepare [the monthly workbook](data/README.md), then run from the repository root.
 
 ```r
 install.packages(c("readxl", "randomForest"))
 source("run_all.R", encoding = "UTF-8")
 ```
 
-完整运行需要重复拟合森林，耗时取决于设备。尝试时可把 `R/functions.R` 中的 `B` 改为 5，再单独运行 `R/01_main.R`，结果写入 `results/practice`。
-
-## 目录
-
-| 路径 | 内容 |
-|---|---|
-| `R/functions.R` | 参数、数据对齐与公共函数 |
-| `R/01_main.R` | 点估计、区间与诊断 |
-| `R/02_check_points.R` | 按定义独立验算 |
-| `R/robustness/` | 配对差异、区间对照、月份构成与逐月剔除 |
-| `results/` | 汇总结果 |
-
-## 解读时需注意
-
-区间为逐点区间，未做多重检验校正，部分结论对区间构造方式敏感。宽松政策只有 18 至 20 个月，尾部分位数容易受个别月份影响。五档政策模型的有效重复次数不足预设门槛，因此不报告区间。
+For a short run, set `B <- 5L` in [R/functions.R](R/functions.R) and source only [R/01_main.R](R/01_main.R). This writes to `results/practice/` and keeps the full estimates in `results/main/`.
