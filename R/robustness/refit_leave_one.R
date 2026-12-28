@@ -1,5 +1,5 @@
 # 删除单个政策月作为观测行之后，重新拟合倾向得分并重算各期限的效应
-# 滞后信息、未来结果和日历保持原始记录。该诊断不构造另一条历史路径。
+# 每次剔除时保留原日历、政策滞后和未来结果的配对。
 source("R/functions.R", encoding="UTF-8")
 dir.create("results/robustness",recursive=TRUE,showWarnings=FALSE)
 # 只复算三档政策的模型
