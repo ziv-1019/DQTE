@@ -1,5 +1,0 @@
-data/*.xlsx
-results/*.rds
-results/series.csv
-.Rhistory
-.RData
