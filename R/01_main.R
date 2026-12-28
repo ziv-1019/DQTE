@@ -15,22 +15,7 @@ print(subset(est, model=="baseline" & h==9 & policy==1 & tau=="0.9"))
 
 # 07 按重复编号执行 Bootstrap ====================================================
 
-## 7.1 并行只改变执行速度。显式导出函数和数据，避免依赖 RStudio 已有对象 ---------------
-worker_objects <- c("master_seed","trees","alpha_vote","horizons","taus","panel","n","n_train",
-                    "fold","pairs","specs","models","seed_of","reset_rng","draw_blocks",
-                    "tail_length","make_draw","train_for_fold","fit_prob","group_stats",
-                    "groups","tau_for","make_weights","estimate_model","run_once")
-run_boot <- function(L, count, cores) {
-  if (cores == 1L) return(lapply(seq_len(count), run_once, L=L))
-  cl <- parallel::makeCluster(min(cores, count))
-  on.exit(parallel::stopCluster(cl), add=TRUE)
-  parallel::clusterExport(cl, worker_objects, envir=environment(run_once))
-  parallel::clusterEvalQ(cl, { loadNamespace("randomForest"); NULL })
-  # 固定任务编号，结果始终按 b 递增排列。
-  parallel::parLapplyLB(cl, seq_len(count), run_once, L=L, chunk.size=4L)
-}
-
-## 7.2 每个块长单独保存全部重复，失败也保留。不要只保存显著项 -------------------------
+## 7.1 使用 functions.R 的并行设置，按块长保存每一次重抽样的结果与状态 -------------
 for (L in block_lengths) {
   message("开始重抽样   L = ", L, "    B = ", B, "    并行进程 = ", workers)
   reps <- run_boot(L, B, workers)
@@ -42,8 +27,8 @@ for (L in block_lengths) {
 # 08 从未舍入的重复估计计算区间 ===================================================
 
 ## 8.1 逐点 basic Bootstrap 95% 区间。下界减大分位数，上界减小分位数 -----------------
-# CI = [2*theta_hat - q*.975, 2*theta_hat - q*.025]。不能先四舍五入再判断含零。
-# 低于最低有效率或仅小规模练习时给出 NA，不把无法推断标作“不显著”。
+# CI = [2*theta_hat - q*.975, 2*theta_hat - q*.025]。用未舍入的端点判断区间是否含零。
+# 测试运行或有效重复不足时，区间端点记为 NA。
 summarise_draws <- function(obj) {
   stopifnot(identical(keys, obj$keys), identical(point$theta, obj$point),
             length(obj$repeats)==B, obj$trees==trees, obj$alpha==alpha_vote, obj$seed==master_seed)
@@ -51,7 +36,7 @@ summarise_draws <- function(obj) {
   valid <- rowSums(is.finite(M))
   status <- ifelse(valid < ceiling(min_rate*B), "low_valid_rate","reported")
   if (B < 500L) status[] <- "practice"
-  # 原始组不足 10 个月时仅作描述。10 和 95% 都是预先写明的报告选择，不是理论保证。
+  # 政策组不足 10 个月时标记为 sparse_group。
   group_n <- vapply(seq_len(nrow(keys)), function(i) {
     v <- if (keys$model[i]=="d2_level") panel$D2 else panel$D
     sum(v[seq_len(n-keys$h[i])] == keys$policy[i])
@@ -171,7 +156,7 @@ for (m in c("baseline","base","outer")) for (k in seq_along(horizons)) for (j in
 }
 save_csv(do.call(rbind,loo),"11_leave_one")
 
-# 10 复现自检与记录 ==============================================================
+# 10 重抽样一致性检查与运行记录 ===================================================
 
 ## 10.1 重新运行第一次抽样，核对并行结果，检查原始日期与复制行 -------------------------
 for (L in block_lengths) {

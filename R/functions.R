@@ -2,14 +2,14 @@
 
 # 01 运行设定 ==================================================================
 
-## 1.1 可以修改的参数。练习时先把 B 改成 5，测试模式不会报告区间 --------------------
+## 1.1 模型参数与重抽样设置 ----------------------------------------------------
 B <- 500L                       # 每个块长尝试次数，不补抽失败样本
 trees <- 500L                   # 每个森林的树数，和 B 相互独立
-block_lengths <- c(2L,6L,12L)   # 2 为原主块长，6 和 12 作敏感性对照。只跑主结果可填 2L
+block_lengths <- c(2L,6L,12L)   # 基准块长为 2 个月，6 和 12 个月用于敏感性分析
 workers <- max(1L, min(6L, parallel::detectCores() - 1L), na.rm = TRUE)  # 改变核数不改变抽样和种子
 master_seed <- 20261223L
 alpha_vote <- 1                 # 每个类别加 1 票，避免某类得票为零时出现无限权重
-min_rate <- 0.95                # 有效重复不足 95% 时不输出区间，属报告规则
+min_rate <- 0.95                # 计算区间所需的最低有效重复比例
 horizons <- seq(3L, 24L, 3L)
 grid <- c(.05,.10,.15,.20,.25,.30,.50,.70,.75,.80,.85,.90,.95)
 taus <- list(loose = grid, tight = grid)   # 两个政策方向使用同一组分位点
@@ -57,7 +57,7 @@ print(table(raw$D_t, raw$D_2))
 
 ## 2.2 一次性构造历史信息，不先删行再做 lag -------------------------------------
 # 若 t=2008-03，宏观水平取 2 月，差分取 2 月减 1 月，政策滞后取 2 月和 1 月。
-# 论文的 t-1 表示统计所属月。实际发布日期、季转月插值和数据修订仍须向源头核实。
+# t-1 按指标的统计所属月对齐。
 r <- seq.int(3L, nrow(raw))
 lagged_x <- data.frame(
   D_l1 = factor(raw$D_t[r-1], levels = -1:1),
@@ -129,7 +129,7 @@ make_draw <- function(L, b) {
 # 04 第一阶段 | 分时间段交叉拟合随机森林 =========================================
 
 ## 4.1 协变量白名单。更换结果时保持相同的时点、概率、权重和抽样 ----------------------
-# full、base、outer 对应论文 full、base、no_monetary。
+# full 使用全部协变量，base 取前 7 项，outer 去掉货币政策差分项。
 # 五分类用真实 D2，并将两阶政策滞后也改为五档，不重复删月。
 x5 <- lagged_x
 x5$D_l1 <- factor(raw$D_2[r-1], levels = -2:2)
@@ -181,7 +181,7 @@ fit_prob <- function(spec, draw, L, b) {
     prob[test,] <- votes / trees
   }
   # 加票平滑 p_j = (votes_j + a)/(trees + K*a)。保留原始票率用于诊断。
-  # 这是有限树数的数值处理，不能证明政策组存在充分重叠，也不等同概率校准。
+  # 各组的权重集中程度另见 09_overlap.csv。
   smooth <- (prob * trees + alpha_vote) / (trees + K * alpha_vote)
   actual <- cbind(used, as.integer(spec$y[used]))
   if (any(smooth[actual] <= 0)) return(list(error = "zero_observed_probability"))
